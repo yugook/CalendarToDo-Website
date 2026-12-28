@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { preview } from 'astro';
+import { parse } from 'parse5';
 import { assertLegalPage, assertPolicyJSON, LEGAL_PAGES } from './lib/legal-contract.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -18,15 +19,26 @@ const routes = [
   ['/en/privacy/', 'en', '/privacy/'],
 ];
 
-// Astro emits quoted attributes; only asset URLs and language links are needed here.
-function attributes(tag) {
-  return Object.fromEntries(
-    Array.from(tag.matchAll(/\s([\w:-]+)=(?:"([^"]*)"|'([^']*)')/g), (match) => [
-      match[1],
-      (match[2] ?? match[3]).replaceAll('&amp;', '&'),
-    ]),
-  );
+function referenceTags(html) {
+  const tags = [];
+  function visit(node) {
+    if (['a', 'link', 'img', 'source', 'script'].includes(node.tagName)) {
+      const attrs = Object.fromEntries(node.attrs.map(({ name, value }) => [name, value]));
+      tags.push({ name: node.tagName, attrs });
+    }
+    for (const child of node.childNodes ?? []) visit(child);
+  }
+  visit(parse(html));
+  return tags;
 }
+
+it('reads mixed-case asset tags and attributes without treating comments as assets', () => {
+  const html = '<!-- <script src="ignored.js"></script> -->' +
+    '<ScRiPt data-label="a > b" SRC="/App.js?a=1&amp;b=2"></ScRiPt>';
+  assert.deepEqual(referenceTags(html), [
+    { name: 'script', attrs: { 'data-label': 'a > b', src: '/App.js?a=1&b=2' } },
+  ]);
+});
 
 describe('Built website', { timeout: 60_000 }, () => {
   let server;
@@ -67,16 +79,16 @@ describe('Built website', { timeout: 60_000 }, () => {
   for (const [path, locale, alternate] of routes) {
     it(`serves ${path} with localized content and language links`, async () => {
       const html = (await request(path, /text\/html/)).toString();
-      pages.set(path, html);
+      const tags = referenceTags(html);
+      pages.set(path, { html, tags });
       assert.match(html, new RegExp(`<html\\b[^>]*\\blang="${locale}"`));
       assert.match(html, /<title>[^<]*Calendar ToDo[^<]*<\/title>/);
       assert.match(html, /<main\b[^>]*\bid="main-content"/);
       assert.match(html, /<h1\b/);
 
-      const links = Array.from(
-        html.matchAll(/<(?:a|link)\b[^>]*>/g),
-        ([tag]) => attributes(tag),
-      );
+      const links = tags
+        .filter(({ name }) => name === 'a' || name === 'link')
+        .map(({ attrs }) => attrs);
       assert.ok(links.some((link) =>
         link.rel === 'canonical' && link.href === `${site}${path}`,
       ));
@@ -101,7 +113,7 @@ describe('Built website', { timeout: 60_000 }, () => {
   it('serves the policy contract with matching legal content and dates', async () => {
     const policy = assertPolicyJSON(await request('/legal/policy.json', /^application\/json(?:\s*;|\s*$)/));
     for (const page of LEGAL_PAGES) {
-      assertLegalPage(pages.get(page.path), page, policy);
+      assertLegalPage(pages.get(page.path).html, page, policy);
     }
   });
 
@@ -125,9 +137,8 @@ describe('Built website', { timeout: 60_000 }, () => {
     };
     assert.equal(pages.size, routes.length);
 
-    for (const html of pages.values()) {
-      for (const [tag, name] of html.matchAll(/<(img|source|script|link)\b[^>]*>/g)) {
-        const attrs = attributes(tag);
+    for (const { tags } of pages.values()) {
+      for (const { name, attrs } of tags) {
         if (name === 'img' || name === 'source') {
           if (attrs.src) assets.set(attrs.src, 'image');
           for (const candidate of attrs.srcset?.split(',') ?? []) {
