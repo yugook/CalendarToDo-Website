@@ -7,8 +7,8 @@ Calendar ToDo公式サイトのソースコードです。AstroのMinimal構成�
 
 ## 必要な環境
 
-- Node.js 24.18.0（`.nvmrc`）
-- npm 11系
+- Node.js 26.15.1（`.nvmrc`）
+- npm 11系または12系
 
 ## 開発
 
@@ -158,7 +158,7 @@ Dependabotの自動rebaseは既定で有効です。定期チェックや競合�
 - Build command: `npm run build`
 - Build output directory: `dist`
 - Root directory: `/`
-- Node.js version: `24.18.0`
+- Node.js version: `26.15.1`（Cloudflare側で`NODE_VERSION`を指定している場合は、同じバージョンに更新）
 
 ### セキュリティヘッダー
 
