@@ -37,9 +37,10 @@ export const OG_IMAGE_PATHS = {
   en: '/og/en.png?v=4',
 } as const satisfies Record<Locale, string>;
 
+export const APP_STORE_ID = '6756511434';
 export const APP_STORE_URLS = {
-  ja: 'https://apps.apple.com/jp/app/calendar-todo/id6756511434',
-  en: 'https://apps.apple.com/us/app/calendar-todo/id6756511434',
+  ja: `https://apps.apple.com/jp/app/calendar-todo/id${APP_STORE_ID}`,
+  en: `https://apps.apple.com/us/app/calendar-todo/id${APP_STORE_ID}`,
 } as const satisfies Record<Locale, string>;
 
 export const SOCIAL_LINKS = {
