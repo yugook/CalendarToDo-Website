@@ -4,8 +4,8 @@
   "type": "module",
   "version": "0.0.1",
   "engines": {
-    "node": "24.x",
-    "npm": "11.x"
+    "node": "26.x",
+    "npm": "11.x || 12.x"
   },
   "scripts": {
     "dev": "astro dev",
@@ -23,14 +23,14 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/sitemap": "^3.7.4",
-    "astro": "^7.4.7"
+    "@astrojs/sitemap": "^3.7.8",
+    "astro": "^7.5.3"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@playwright/test": "^1.65.0",
-    "parse5": "^8.0.1",
-    "sharp": "^0.35.5",
+    "@playwright/test": "^1.66.1",
+    "parse5": "^8.1.1",
+    "sharp": "^0.35.6",
     "typescript": "^6.0.3"
   }
 }

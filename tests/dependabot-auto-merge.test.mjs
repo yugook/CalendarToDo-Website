@@ -180,11 +180,12 @@ test('summary fails closed for absent or unknown decisions and escapes HTML', as
   assert.match(await summaryFor(state, 'success', { POLICY_DECISION: 'toString' }), /判定処理でエラー/);
   await state.run();
   const summary = await summaryFor(state, 'success', {
-    POLICY_REASON: '<script>unsafe & text</script>',
-    POLICY_NEXT_STEP: '<img src=x onerror="unsafe">',
+    POLICY_REASON: '<ScRiPt>unsafe & text</ScRiPt>',
+    POLICY_NEXT_STEP: '<IMG src=x onerror="unsafe">',
   });
-  assert.match(summary, /&lt;script&gt;unsafe &amp; text&lt;\/script&gt;/);
-  assert.doesNotMatch(summary, /<script>|<img /);
+  assert.ok(summary.includes('&lt;ScRiPt&gt;unsafe &amp; text&lt;/ScRiPt&gt;'));
+  assert.ok(summary.includes('&lt;IMG src=x onerror=&quot;unsafe&quot;&gt;'));
+  assert.doesNotMatch(summary, /<(?:script|img)\b/i);
   assert.match(workflow, /- name: Summarize auto-merge decision\n        if: always\(\)/);
 });
 
