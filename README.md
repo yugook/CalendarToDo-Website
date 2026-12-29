@@ -68,9 +68,10 @@ Chromium・WebKitのPC表示と、Pixel 7・iPhone 13相当のモバイル表示
 - キーボードでの本文への移動、フッターからの主要ページへの移動
 - スクロールに応じた製品画像の読み込み
 - 幅320pxでのFAQの開閉とEnter・Spaceキー操作
-- 各テスト中の未処理JavaScriptエラー
+- 全9 HTMLページのライト・ダーク両モードでのヘッダーのスタイルとApp Storeリンク
+- 各テスト中の未処理JavaScriptエラーとCSP違反
 
-テストはライトモードと動きを抑える設定で実行します。画像差分比較、ダークモード、実機Safari、Cloudflareのレスポンスヘッダー・CSP適用はこのスイートの検証範囲に含みません。公開環境の確認は後述のCloudflareプレビュー検証で行ってください。
+通常の操作テストはライトモードと動きを抑える設定で実行します。AstroのプレビューサーバーはCloudflareの`_headers`を適用しないため、Playwrightが`dist/_headers`の`/*`のCSPをローカルのナビゲーション応答に付けます。ページ読み込み前から`securitypolicyviolation`を監視し、遷移前の違反もテスト失敗にします。画像差分比較、実機Safari、Cloudflare配信時に追加されるスクリプトやヘッダーは対象外です。
 
 サポートページの復元テストは画面の高さを400pxにし、日英どちらもセクションが画面内に収まらないことを確認します。単なるアンカー移動だけでは通らない構成です。横幅は`innerWidth`ではなく`document.documentElement.clientWidth`と設定した画面幅を基準に検証します。
 
@@ -164,14 +165,14 @@ Dependabotの自動rebaseは既定で有効です。定期チェックや競合�
 
 `public/_headers`をビルド時に`dist/_headers`へコピーし、Cloudflare Pagesの静的レスポンスに適用します。`X-Frame-Options: DENY`で埋め込みを禁止し、`Permissions-Policy`でカメラ・マイク・位置情報へのアクセスを無効にしています。
 
-CSPは`Content-Security-Policy-Report-Only`で導入しています。この段階では違反を報告するだけで、コンテンツの読み込みは遮断しません。スクリプトとスタイルは外部ファイルとして出力し、インライン実行の許可は加えていません。
+CSPは`Content-Security-Policy`で強制適用します。許可されていないリソースはブラウザーが遮断します。スクリプトとスタイルは外部ファイルとして出力し、インライン実行の許可は加えていません。
 
-Cloudflareのプレビュー環境で、次を確認してから強制適用へ進めます。Astroの開発・プレビューサーバーでは`_headers`が適用されないため、ビルド成功だけでは公開ヘッダーの検証になりません。
+CSPや読み込むリソースを変更するときは、マージ前に以下を確認します。
 
-1. `npm run check`と`npm run build`が成功し、`public/_headers`と`dist/_headers`が一致する。
-2. プレビューURLのトップ・サポート・規約・プライバシーの日英ページ、`/404.html`、`/legal/policy.json`、存在しないパスの応答ヘッダーを確認する。
+1. `npm run check`、`npm run build`、`npm run check:dist`、`npm run test:e2e`が成功し、`public/_headers`と`dist/_headers`が一致する。
+2. Cloudflareの固定プレビューでトップ・サポート・規約・プライバシーの日英ページ、`/404.html`、`/legal/policy.json`、存在しないパスの最終応答に、意図した`Content-Security-Policy`があることを確認する。
 3. ブラウザーのConsoleでCSP違反を確認し、画像・スタイルの表示、言語切替時のセクションとスクロール位置の復元を確認する。Cloudflare側でスクリプトが自動挿入される場合も、ここで影響を確認する。
-4. 必要な修正と確認が完了したら、`_headers`のヘッダー名を`Content-Security-Policy`に変更し、同じ項目を再確認する。
+4. 違反があれば遮断されたリソースと影響を特定する。インライン許可やワイルドカードで一括緩和せず、必要な修正後に再確認する。
 
 現在はCSPレポートの収集先を設定していません。違反はブラウザーで確認し、集中収集が必要になった場合は実際の受信先を用意してから設定を追加します。
 
