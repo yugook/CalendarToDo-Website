@@ -125,9 +125,12 @@ const restorePosition = () => {
   }, { passive: true, signal: controller.signal });
   window.addEventListener('pagehide', stopRestoring, { once: true, signal: controller.signal });
 
-  // WebKit can still resolve the current fragment after load when CSS arrives
-  // last. Keep the URL fragment-free until the next frame, with input guards active.
-  const scheduleRestore = () => window.requestAnimationFrame(restore);
+  // WebKit queues a fragment lookup when the last stylesheet arrives. Its first
+  // animation frame can run before that task. Yield the load task first, then
+  // restore once before painting, keeping the input guards active until then.
+  const scheduleRestore = () => {
+    window.setTimeout(() => window.requestAnimationFrame(restore), 0);
+  };
   if (document.readyState === 'complete') {
     scheduleRestore();
   } else {

@@ -269,6 +269,8 @@ a {
 }
 
 .language-switcher a {
+  /* Centering this sticky link should keep its center in the header. */
+  scroll-margin-bottom: calc(100dvh - var(--site-header-height));
   color: var(--text-muted);
 }
 

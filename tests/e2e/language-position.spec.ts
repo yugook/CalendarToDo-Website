@@ -104,6 +104,9 @@ test('bringing the sticky language link into view preserves the reading position
   await expectReadingProgress(page, 'features');
   const link = page.getByRole('link', { name: 'English', exact: true });
   await expect(link).toBeInViewport();
+  // Some clients center the target even if the sticky link is already visible.
+  await link.evaluate(element => element.scrollIntoView({ block: 'center' }));
+  await expectReadingProgress(page, 'features');
   await navigateAndWait(page, { pathname: LOCALE_PATHS.en, hash: '#features' }, () => link.click());
   await expectReadingProgress(page, 'features');
 });
