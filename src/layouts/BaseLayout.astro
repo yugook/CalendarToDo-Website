@@ -53,6 +53,7 @@ const alternateOgLocale = locale === 'ja' ? 'en_US' : 'ja_JP';
     <meta name="application-name" content={SITE_NAME} />
     {robots && <meta name="robots" content={robots} />}
 
+    <slot name="head" />
     <title>{title}</title>
     <link rel="canonical" href={canonicalURL} />
     <link rel="alternate" hreflang="ja" href={japaneseURL} />
