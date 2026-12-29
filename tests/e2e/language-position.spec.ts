@@ -34,6 +34,11 @@ async function expectReadingProgress(page: Page, sectionId: string) {
   }).toBeLessThan(0.01);
 }
 
+async function waitForPaint(page: Page) {
+  await page.evaluate(() => new Promise<void>(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+}
+
 async function expectSectionStart(page: Page, sectionId: string) {
   await expect.poll(async () => {
     const position = await readingPosition(page, sectionId);
@@ -50,7 +55,7 @@ async function switchLanguage(page: Page, language: string, path: string, sectio
   if (!bounds) throw new Error('Language link has no bounding box');
   const x = bounds.x + bounds.width / 2;
   const y = bounds.y + bounds.height / 2;
-  // Avoid Locator.click() scrolling WebKit's already-visible sticky header.
+  // Exercise a real pointer or tap independently of the locator's scroll-into-view step.
   await expect.poll(() => link.evaluate((element, point) =>
     element.contains(document.elementFromPoint(point.x, point.y)), { x, y }),
   ).toBe(true);
@@ -93,17 +98,57 @@ test('language switching keeps the section when sessionStorage is unavailable', 
   await expectSectionStart(page, 'features');
 });
 
-test('adds the URL fragment only after restoring without a native fragment jump', async ({ page, isMobile }) => {
+test('bringing the sticky language link into view preserves the reading position', async ({ page }) => {
+  await page.goto(LOCALE_PATHS.ja);
+  await scrollIntoSection(page, 'features');
+  await expectReadingProgress(page, 'features');
+  const link = page.getByRole('link', { name: 'English', exact: true });
+  await expect(link).toBeInViewport();
+  // Some clients center the target even if the sticky link is already visible.
+  await link.evaluate(element => element.scrollIntoView({ block: 'center' }));
+  await expectReadingProgress(page, 'features');
+  await navigateAndWait(page, { pathname: LOCALE_PATHS.en, hash: '#features' }, () => link.click());
+  await expectReadingProgress(page, 'features');
+});
+
+test('late CSS cannot turn a restored position into a native fragment jump', async ({ page, isMobile }) => {
   await page.addInitScript(() => {
     document.addEventListener('DOMContentLoaded', () => {
       document.documentElement.dataset.initialFragment = location.hash || 'none';
     }, { once: true });
+    window.addEventListener('pageshow', () => {
+      document.documentElement.dataset.shownFragment = location.hash || 'none';
+    }, { once: true });
   });
   await page.goto(LOCALE_PATHS.ja);
   await scrollIntoSection(page, 'features');
+  // Simulate a slow stylesheet on the destination, keeping the real CSS and CSP.
+  let delayed = false;
+  await page.route('**/_astro/*.css', async (route) => {
+    await new Promise(resolve => setTimeout(resolve, 100));
+    delayed = true;
+    await route.continue();
+  });
   await switchLanguage(page, 'English', LOCALE_PATHS.en, 'features', isMobile);
+  expect(delayed).toBe(true);
   await expect(page.locator('html')).toHaveAttribute('data-initial-fragment', 'none');
+  await waitForPaint(page);
   await expectReadingProgress(page, 'features');
+  await expect(page.locator('html')).toHaveAttribute('data-shown-fragment', 'none');
+});
+
+test('an explicit anchor selected before the restoration frame takes precedence', async ({ page }) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('calendar-todo:language-position', JSON.stringify({
+      path: '/en/', sectionId: 'features', progress: 0.4,
+    }));
+    // The first section is already at the top, so no scroll event is required.
+    window.addEventListener('pageshow', () => { location.hash = 'overview'; }, { once: true });
+  });
+  await page.goto(LOCALE_PATHS.en);
+  await waitForPaint(page);
+  await expect(page).toHaveURL(/\/en\/#overview$/);
+  expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(1);
 });
 
 test('respects scrolling without DOM input events after restoration', async ({ page, isMobile }) => {
@@ -114,7 +159,7 @@ test('respects scrolling without DOM input events after restoration', async ({ p
   const previousY = await page.evaluate(() => window.scrollY);
   // Native scrollbar drags need not emit pointerdown/wheel/keydown in the page.
   await page.evaluate(() => window.scrollBy(0, 200));
-  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await waitForPaint(page);
   expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(previousY + 200, 0);
 });
 
@@ -126,7 +171,7 @@ test('does not pull the reader back after keyboard scrolling', async ({ page, is
   await page.keyboard.press('PageDown');
   await expect.poll(async () => (await readingPosition(page, 'features')).progress).toBeGreaterThan(0.45);
   await page.evaluate(() => window.dispatchEvent(new Event('scrollend')));
-  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await waitForPaint(page);
   expect((await readingPosition(page, 'features')).progress).toBeGreaterThan(0.45);
 });
 
@@ -155,7 +200,7 @@ for (const input of ['keyboard', 'native scroll'] as const) {
       else await page.evaluate(() => window.scrollTo(0, 250));
       release();
       await page.waitForLoadState('load');
-      await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      await waitForPaint(page);
       expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(input === 'keyboard' ? 0 : 250, 0);
     } finally {
       release();
