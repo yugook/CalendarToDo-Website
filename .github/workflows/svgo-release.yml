@@ -1,0 +1,117 @@
+name: SVGO release monitor
+
+on:
+  schedule:
+    - cron: '15 0 * * *' # 09:15 JST
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/svgo-release.yml
+      - scripts/check-svgo-release.mjs
+  pull_request:
+    paths:
+      - .github/workflows/svgo-release.yml
+      - scripts/check-svgo-release.mjs
+      - tests/svgo-release.test.mjs
+
+permissions: {}
+
+concurrency:
+  group: svgo-release-41-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check SVGO release
+    # Allow renames but skip forks and ownership transfers.
+    if: github.repository_id == '1306648292' && github.repository_owner_id == '150545429'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      release: ${{ steps.check.outputs.release }}
+    steps:
+      - name: Check tracking issue
+        id: issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          state=$(gh api "repos/$GITHUB_REPOSITORY/issues/41" --jq '.state')
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+          echo "Issue #41 is $state" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Checkout repository
+        if: steps.issue.outputs.state == 'open'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        if: steps.issue.outputs.state == 'open'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Resolve published SVGO releases without installing packages
+        if: steps.issue.outputs.state == 'open'
+        id: check
+        run: node scripts/check-svgo-release.mjs
+
+  notify:
+    name: Notify issue 41
+    needs: check
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) &&
+      needs.check.outputs.release != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      issues: write
+    steps:
+      # No checkout, npm or PR code in the write-capable job.
+      - name: Notify once for the first matching release
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          RELEASE: ${{ needs.check.outputs.release }}
+        with:
+          script: |
+            const target = { ...context.repo, issue_number: 41 };
+            const marker = '<!-- svgo-release-41 -->';
+            const { data: issue } = await github.rest.issues.get(target);
+            if (issue.state !== 'open' || issue.pull_request) return core.info('Issue #41 is not open.');
+            const comments = await github.paginate(github.rest.issues.listComments, { ...target, per_page: 100 });
+            if (comments.some(c => c.user?.login === 'github-actions[bot]' && c.body?.startsWith(marker))) {
+              return core.info('Already notified #41.');
+            }
+            const release = JSON.parse(process.env.RELEASE);
+            if (release === null) return core.info('No matching release. No comment posted.');
+
+            const version = value => {
+              if (typeof value !== 'string' || !/^\d+\.\d+\.\d+$/.test(value)) throw new Error('Invalid version');
+              return value;
+            };
+            const format = versions => [...new Set(versions.map(version))].join(', ') || '依存なし';
+            const svgo = version(release.version);
+            const date = Number.isFinite(release.published)
+              ? new Date(release.published).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo' }) + '（日本時間）'
+              : '不明';
+            const range = typeof release.astroRange === 'string' && /^[~^<>=.0-9 |]+$/.test(release.astroRange)
+              ? release.astroRange : '要確認';
+            const body = [
+              marker,
+              `@${target.owner} [SVGO ${svgo}](https://www.npmjs.com/package/svgo/v/${svgo}) が公開されました。`,
+              `公開日 — ${date}`,
+              '',
+              'SVGO 単体で依存関係を新たに解決した結果、対象9件の修正条件を満たしています。',
+              `- domutils — ${format(release.domutils)}`,
+              `- css-what — ${format(release['css-what'])}`,
+              '',
+              `現在の Astro が要求する SVGO の範囲は \`${range}\` です。サイトへの反映は未確認です。更新後の lockfile を確認し、PR で検証してください。マージ後に Dependabot で9件の解消を確認してください。`,
+            ].join('\n');
+            await github.rest.issues.createComment({ ...target, body });
+            core.info('Notified #41.');

@@ -12,7 +12,7 @@
     "build": "astro build",
     "check": "astro check",
     "check:dist": "node scripts/check-dist.mjs",
-    "test:automation": "node --test tests/dependabot-auto-merge.test.mjs",
+    "test:automation": "node --test tests/dependabot-auto-merge.test.mjs tests/svgo-release.test.mjs",
     "test:legal": "node --test tests/legal-contract.test.mjs",
     "test:smoke": "node --test scripts/smoke-test.mjs",
     "test:e2e": "playwright test",
