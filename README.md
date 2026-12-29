@@ -107,7 +107,19 @@ DependabotがnpmとGitHub Actionsを毎週月曜03:00 UTCに確認します。�
 - セキュリティ更新も同じ分類を適用し、自動化の対象外なら優先してレビューします。
 - `sharp`などの開発依存も画像生成やビルドに影響するため、開発依存という理由だけで検証を省略しません。
 
-CIの`Validate`は、`.nvmrc`のNode.jsを使用し、`npm ci`、自動マージ判定のテスト、型チェック、ビルド、生成物の確認、規約契約の異常ケース、配信テスト、Playwrightのブラウザーテストを実行します。ActionsはコミットSHAに固定し、その更新もDependabotで検知します。
+CIの`Validate`は、`.nvmrc`のNode.jsを使用し、`npm ci`、自動マージとSVGO通知のテスト、型チェック、ビルド、生成物の確認、規約契約の異常ケース、配信テスト、Playwrightのブラウザーテストを実行します。ActionsはコミットSHAに固定し、その更新もDependabotで検知します。
+
+### SVGOの修正版を追跡する（Issue #41）
+
+[SVGO release monitor](https://github.com/yugook/CalendarToDo-Website/actions/workflows/svgo-release.yml)は毎日09:15（日本時間）と監視処理の`main`反映時に実行します。Actionsの「Run workflow」で`main`を指定して再確認できます。監視処理を変更するPRでは投稿せず、読み取り専用で判定します。
+
+npmに公開された4.1.0より新しいSVGOの正式版を調べます。各候補を一時ディレクトリで`npm install --package-lock-only --ignore-scripts`により解決し、すべての経路で`domutils`が4.1.0以上、`css-what`が8.1.0以上か、対象の依存がなくなった場合を更新候補とします。ローカルでは`node scripts/check-svgo-release.mjs`で投稿せずに確認できます。通信・解決エラーは失敗として記録します。
+
+候補が見つかると、GitHub ActionsのBotが[Issue #41](https://github.com/yugook/CalendarToDo-Website/issues/41)で一度だけリポジトリの所有者にメンションします。通知先は実行時の所有者名から取得します。リポジトリID・所有者IDで対象を限定するため、改名には追従し、フォークや移管先では実行しません。投稿済みの判定にはBotコメント先頭の非表示マーカーを使います。
+
+通知後はAstroの対応範囲とサイトのlockfileを確認し、更新PRのマージ後にDependabotで9件の解消を確認してからIssueを閉じます。クローズ後の定期実行はIssueの状態確認だけで終了します。監視が不要になったらActionsからワークフローを無効にできます。
+
+定期実行は混雑時に遅れることがあります。公開リポジトリで60日間活動がないと自動で無効になるため、必要に応じてActionsから再度有効にします（[GitHubの定期実行仕様](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)）。
 
 ### Dependabot PRを最新化する運用
 

@@ -38,7 +38,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Test auto-merge policy
+      - name: Test automation policies
         run: npm run test:automation
 
       - name: Type check
