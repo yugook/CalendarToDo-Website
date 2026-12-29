@@ -103,8 +103,12 @@
 
 html {
   min-width: 320px;
-  scroll-padding-top: var(--site-header-height);
   background: var(--page);
+}
+
+/* Keep content clear of the sticky header without scrolling the header's own links. */
+:where(main, main *, footer, footer *) {
+  scroll-margin-top: var(--site-header-height);
 }
 
 body {

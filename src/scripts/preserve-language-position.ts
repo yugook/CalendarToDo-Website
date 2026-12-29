@@ -92,8 +92,8 @@ const restorePosition = () => {
   const restore = () => {
     if (controller.signal.aborted) return;
     stopRestoring();
-    // Native scrollbar input may scroll without a DOM pointer or wheel event.
-    if (Math.abs(window.scrollY) > 1) return;
+    // A native scrollbar or a new fragment can take precedence before the frame.
+    if (window.location.hash || Math.abs(window.scrollY) > 1) return;
 
     const headerHeight = getHeaderHeight();
     const scrollableHeight = Math.max(
@@ -125,10 +125,13 @@ const restorePosition = () => {
   }, { passive: true, signal: controller.signal });
   window.addEventListener('pagehide', stopRestoring, { once: true, signal: controller.signal });
 
+  // WebKit can still resolve the current fragment after load when CSS arrives
+  // last. Keep the URL fragment-free until the next frame, with input guards active.
+  const scheduleRestore = () => window.requestAnimationFrame(restore);
   if (document.readyState === 'complete') {
-    restore();
+    scheduleRestore();
   } else {
-    window.addEventListener('load', restore, { once: true, signal: controller.signal });
+    window.addEventListener('load', scheduleRestore, { once: true, signal: controller.signal });
   }
 };
 
