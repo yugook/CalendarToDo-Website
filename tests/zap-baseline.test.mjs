@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { accessHeaders, checkPreview, contextXML, evaluateScan, resolvePreview, routes, validateSHA } from '../scripts/zap-baseline.mjs';
+import { checkReportText, accessHeaders, checkPreview, contextXML, evaluateScan, resolvePreview, routes, validateSHA } from '../scripts/zap-baseline.mjs';
 
 const sha = 'a'.repeat(40);
 const url = 'https://1234abcd.calendartodo-website.pages.dev/';
@@ -125,4 +125,14 @@ describe('ZAP completion policy', () => {
     assert.throws(() => evaluateScan(2, { url }, completedCoverage(), report, []));
     assert.throws(() => evaluateScan(2, { url }, completedCoverage(), {}, [url]));
   });
+});
+
+it('rejects either Access credential without including it in the error', () => {
+  const credentials = ['sample-id', 'sample-secret'];
+  for (const value of credentials) {
+    assert.throws(() => checkReportText('report ' + value, credentials),
+      { message: 'Access credential detected in report' });
+  }
+  checkReportText('clean', credentials);
+  checkReportText('clean', [undefined, undefined]);
 });

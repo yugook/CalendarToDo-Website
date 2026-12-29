@@ -192,7 +192,7 @@ GitHub Actionsの`ZAP Baseline`は、Cloudflare Pagesへデプロイされたサ
    gh workflow run zap-baseline.yml --ref main -f commit_sha='40桁のコミットSHAに置き換える'
    ```
 
-3. 実行のSummaryと`zap-baseline-<run ID>-<attempt>`アーティファクトを確認します。HTML・JSONレポート、検査対象の情報、必須URLの到達結果、訪問URL一覧、終了コードを7日間保存します。ZAPのセッションや認証ヘッダーを含む生の通信履歴はアップロードしません。
+3. 実行のSummaryと`zap-baseline-<run ID>-<attempt>`アーティファクトを確認します。検査と集計が完了した場合のみ、HTML・JSONレポート、検査対象の情報、必須URLの到達結果、訪問URL一覧、終了コードを7日間保存します。保存対象にAccessのClient IDまたはClient Secretの平文が含まれる場合は失敗とし、アップロードしません。ZAPのセッションや認証ヘッダーを含む生の通信履歴はアップロードしません。
 
 日英8ページ、`/legal/policy.json`、`/404.html`、存在しないパスの11 URLを、ZAP経由で明示的に取得してからクロールします。通常ページ・JSONはHTTP 200、存在しないパスはHTTP 404を確認し、HTML本文やJSONの内容も確認します。`/404.html`などの正規化リダイレクトは同じプレビュー内だけ許可します。クロールは1分、ZAPの起動・受動解析待ちはそれぞれ最大5分、ワークフロー全体は15分に制限します。
 

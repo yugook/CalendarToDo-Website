@@ -60,7 +60,7 @@ export async function checkPreview(url, headers, request = fetch) {
     `Preview returned HTTP ${response.status}; check Cloudflare Access service-token configuration (redirects are not followed)`);
   assert.match(response.headers.get('content-type') ?? '', /text\/html/i, 'Preview did not return HTML');
   const body = await response.text();
-  assert.match(body, /id=["']main-content["']/, 'Preview returned a login/challenge/error page instead of the website');
+  assert.ok(/id=["']main-content["']/.test(body), 'Preview returned a login/challenge/error page instead of the website');
   assert.ok(body.includes('Calendar ToDo'), 'Preview did not return the Calendar ToDo website');
 }
 
@@ -118,15 +118,26 @@ async function prepare() {
   console.log(`Verified preview: ${target.url} (commit ${sha}, Cloudflare check ${target.checkID})`);
 }
 
+export function checkReportText(text, credentials) {
+  for (const value of credentials) {
+    assert.ok(!value || !text.includes(value), 'Access credential detected in report');
+  }
+}
+
 async function summarize() {
-  const json = async (name) => JSON.parse(await readFile(new URL(name, reportDirectory), 'utf8'));
+  const readReport = async (name) => {
+    const text = await readFile(new URL(name, reportDirectory), 'utf8');
+    checkReportText(text, [process.env.CF_ACCESS_CLIENT_ID, process.env.CF_ACCESS_CLIENT_SECRET]);
+    return text;
+  };
+  const json = async (name) => JSON.parse(await readReport(name));
   const target = await json('target.json');
   let summary = `## ZAP Baseline Scan\n\n- Commit: \`${target.sha}\`\n- Preview: ${target.url}\n- Scanner: \`${target.image}\`\n`;
   try {
-    const exitText = (await readFile(new URL('exit-code.txt', reportDirectory), 'utf8')).trim();
+    const exitText = (await readReport('exit-code.txt')).trim();
     assert.match(exitText, /^\d+$/, 'Missing or invalid ZAP exit code');
     const exitCode = Number(exitText);
-    const html = await readFile(new URL('report.html', reportDirectory), 'utf8');
+    const html = await readReport('report.html');
     assert.ok(html.trim(), 'Missing ZAP HTML report');
     const risks = evaluateScan(exitCode, target, await json('coverage.json'), await json('report.json'), await json('urls.json'));
     summary += `- Required routes: ${routes.length}/${routes.length}\n- Passive-scan alerts: High ${risks[3]}, Medium ${risks[2]}, Low ${risks[1]}, Informational ${risks[0]}\n\n`;
