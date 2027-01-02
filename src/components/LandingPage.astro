@@ -1,11 +1,15 @@
 ---
+import { Image } from 'astro:assets';
+import enRecap from '../assets/videos/recap-2026-en.jpg';
+import jaRecap from '../assets/videos/recap-2026-ja.jpg';
 import { screenshots } from '../config/screenshots';
-import { APP_STORE_ID, APP_STORE_URLS, HERO_DEMO_URLS } from '../config/site';
+import { APP_STORE_ID, APP_STORE_URLS, DEVELOPER_RECAP_URLS, HERO_DEMO_URLS } from '../config/site';
 import type { HomeContent, Locale } from '../i18n/types';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ProductScreenshot from './ProductScreenshot.astro';
 import SiteFooter from './SiteFooter.astro';
 import SiteHeader from './SiteHeader.astro';
+import VideoLink from './VideoLink.astro';
 
 interface Props {
   locale: Locale;
@@ -14,6 +18,8 @@ interface Props {
 
 const { locale, content } = Astro.props;
 const images = screenshots[locale];
+const recapImage = { ja: jaRecap, en: enRecap }[locale];
+const { recap } = content.developer;
 ---
 
 <BaseLayout
@@ -138,9 +144,29 @@ const images = screenshots[locale];
       aria-labelledby="developer-title"
     >
       <div class="container developer-inner">
-        <p class="eyebrow">{content.developer.eyebrow}</p>
-        <h2 id="developer-title">{content.developer.title}</h2>
-        <p>{content.developer.profile}</p>
+        <div class="developer-copy">
+          <p class="eyebrow">{content.developer.eyebrow}</p>
+          <h2 id="developer-title">{content.developer.title}</h2>
+          <p>{content.developer.profile}</p>
+          <p>{recap.description}</p>
+        </div>
+        <VideoLink
+          class="developer-recap"
+          href={DEVELOPER_RECAP_URLS[locale]}
+          label={recap.label}
+          ariaLabel={recap.ariaLabel}
+        >
+          <Image
+            src={recapImage}
+            alt={recap.imageAlt}
+            widths={[320, 480, 640, 960, 1280]}
+            sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 820px) 640px, (max-width: 1208px) 48vw, 570px"
+            format="webp"
+            quality={82}
+            loading="lazy"
+            decoding="async"
+          />
+        </VideoLink>
       </div>
     </section>
 

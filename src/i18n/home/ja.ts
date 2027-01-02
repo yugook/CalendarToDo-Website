@@ -105,7 +105,13 @@ export const jaHome = {
     eyebrow: 'Developer',
     title: '開発者について',
     profile:
-      'Calendar ToDoを開発し、カレンダー予定を実行記録と振り返りに変える仕組みをつくるiOSエンジニアです。',
+      'カレンダーの予定に「完了」をつけたい。そんな思いから、Calendar ToDoを作り始めました。',
+    recap: {
+      description: '2026年、331日間の開発の歩みを、47バージョンの画面で振り返ります。',
+      imageAlt: '「331 Days, One App」の両側に並ぶToDoリストとヒートマップ',
+      label: 'YouTubeで見る・1分41秒',
+      ariaLabel: 'Calendar ToDoの2026年の振り返りをYouTubeで見る・1分41秒（新しいタブで開く）',
+    },
   },
   closing: {
     title: '予定と実績を、同じカレンダーで。',

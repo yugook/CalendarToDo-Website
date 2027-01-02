@@ -1,13 +1,15 @@
 ---
 import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
+import type { VideoLinkContent } from '../i18n/types';
+import VideoLink from './VideoLink.astro';
 
 interface Props {
   image: ImageMetadata;
   alt: string;
   caption: string;
   variant?: 'hero' | 'feature' | 'privacy';
-  demo?: { href: string; label: string; ariaLabel: string };
+  demo?: VideoLinkContent & { href: string };
   priority?: boolean;
 }
 
@@ -19,45 +21,34 @@ const {
   demo,
   priority = false,
 } = Astro.props;
-const Media = demo ? 'a' : 'div';
-const linkProps = demo && {
-  href: demo.href,
-  target: '_blank',
-  rel: 'noopener noreferrer',
-  'aria-label': demo.ariaLabel,
-};
 const widths =
   variant === 'hero' ? [320, 420, 520, 640] : [240, 320, 420, 520];
 const sizes =
   variant === 'hero'
     ? '(max-width: 760px) 76vw, 390px'
     : '(max-width: 760px) 72vw, 290px';
+const imageProps = {
+  src: image,
+  alt,
+  widths,
+  sizes,
+  format: 'webp',
+  quality: 82,
+  loading: priority ? 'eager' : 'lazy',
+  decoding: 'async',
+  fetchpriority: priority ? 'high' : 'auto',
+} as const;
 ---
 
 <figure class:list={['product-shot', `product-shot--${variant}`]}>
-  <Media class="product-shot-media" {...linkProps}>
-    <div class="screen-shell">
-      <Image
-        src={image}
-        alt={alt}
-        widths={widths}
-        sizes={sizes}
-        format="webp"
-        quality={82}
-        loading={priority ? 'eager' : 'lazy'}
-        decoding="async"
-        fetchpriority={priority ? 'high' : 'auto'}
-      />
+  {demo ? (
+    <VideoLink class="product-shot-media" {...demo}>
+      <div class="screen-shell"><Image {...imageProps} /></div>
+    </VideoLink>
+  ) : (
+    <div class="product-shot-media">
+      <div class="screen-shell"><Image {...imageProps} /></div>
     </div>
-    {demo && (
-      <span class="hero-demo">
-        <svg aria-hidden="true" width="12" height="14" viewBox="0 0 12 14" fill="currentColor">
-          <path d="M1 1v12l10-6z" />
-        </svg>
-        {demo.label}
-        <span aria-hidden="true">↗</span>
-      </span>
-    )}
-  </Media>
+  )}
   <figcaption>{caption}</figcaption>
 </figure>

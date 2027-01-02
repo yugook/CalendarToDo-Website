@@ -1,0 +1,27 @@
+---
+import type { VideoLinkContent } from '../i18n/types';
+
+interface Props extends VideoLinkContent {
+  href: string;
+  class: string;
+}
+
+const { href, label, ariaLabel, class: className } = Astro.props;
+---
+
+<a
+  class:list={['video-link', className]}
+  href={href}
+  target="_blank"
+  rel="noopener noreferrer"
+  aria-label={ariaLabel}
+>
+  <slot />
+  <span class="video-badge">
+    <svg aria-hidden="true" width="12" height="14" viewBox="0 0 12 14" fill="currentColor">
+      <path d="M1 1v12l10-6z" />
+    </svg>
+    {label}
+    <span aria-hidden="true">↗</span>
+  </span>
+</a>

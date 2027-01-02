@@ -3,6 +3,11 @@ export const locales = ['ja', 'en'] as const;
 export type Locale = (typeof locales)[number];
 export type ScreenshotKey = 'today' | 'dashboard' | 'weekly';
 
+export interface VideoLinkContent {
+  label: string;
+  ariaLabel: string;
+}
+
 export interface FeatureContent {
   screenshot: ScreenshotKey;
   title: string;
@@ -53,10 +58,7 @@ export interface HomeContent {
     supportedCalendars: readonly string[];
     imageAlt: string;
     imageCaption: string;
-    demo: {
-      label: string;
-      ariaLabel: string;
-    };
+    demo: VideoLinkContent;
   };
   features: {
     eyebrow: string;
@@ -76,6 +78,10 @@ export interface HomeContent {
     eyebrow: string;
     title: string;
     profile: string;
+    recap: VideoLinkContent & {
+      description: string;
+      imageAlt: string;
+    };
   };
   closing: {
     title: string;
