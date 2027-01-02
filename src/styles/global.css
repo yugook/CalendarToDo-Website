@@ -328,6 +328,7 @@ a {
 
 .hero-copy {
   max-width: 700px;
+  overflow-wrap: anywhere;
 }
 
 .eyebrow {
@@ -456,6 +457,42 @@ a {
   border-radius: 48px;
   background: var(--device-frame);
   box-shadow: var(--shadow-device);
+}
+
+.product-shot-media {
+  width: 100%;
+  border-radius: 48px;
+  text-decoration: none;
+}
+
+.hero-demo {
+  position: relative;
+  display: flex;
+  width: fit-content;
+  min-height: 46px;
+  margin: -16px auto 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--accent);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-device-card);
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.hero-demo svg {
+  flex-shrink: 0;
+}
+
+.product-shot-media:is(:hover, :focus-visible) .hero-demo {
+  border-color: var(--accent);
+  text-decoration: underline;
 }
 
 .product-shot--feature .screen-shell,

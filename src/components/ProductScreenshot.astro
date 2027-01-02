@@ -7,6 +7,7 @@ interface Props {
   alt: string;
   caption: string;
   variant?: 'hero' | 'feature' | 'privacy';
+  demo?: { href: string; label: string; ariaLabel: string };
   priority?: boolean;
 }
 
@@ -15,8 +16,16 @@ const {
   alt,
   caption,
   variant = 'feature',
+  demo,
   priority = false,
 } = Astro.props;
+const Media = demo ? 'a' : 'div';
+const linkProps = demo && {
+  href: demo.href,
+  target: '_blank',
+  rel: 'noopener noreferrer',
+  'aria-label': demo.ariaLabel,
+};
 const widths =
   variant === 'hero' ? [320, 420, 520, 640] : [240, 320, 420, 520];
 const sizes =
@@ -26,18 +35,29 @@ const sizes =
 ---
 
 <figure class:list={['product-shot', `product-shot--${variant}`]}>
-  <div class="screen-shell">
-    <Image
-      src={image}
-      alt={alt}
-      widths={widths}
-      sizes={sizes}
-      format="webp"
-      quality={82}
-      loading={priority ? 'eager' : 'lazy'}
-      decoding="async"
-      fetchpriority={priority ? 'high' : 'auto'}
-    />
-  </div>
+  <Media class="product-shot-media" {...linkProps}>
+    <div class="screen-shell">
+      <Image
+        src={image}
+        alt={alt}
+        widths={widths}
+        sizes={sizes}
+        format="webp"
+        quality={82}
+        loading={priority ? 'eager' : 'lazy'}
+        decoding="async"
+        fetchpriority={priority ? 'high' : 'auto'}
+      />
+    </div>
+    {demo && (
+      <span class="hero-demo">
+        <svg aria-hidden="true" width="12" height="14" viewBox="0 0 12 14" fill="currentColor">
+          <path d="M1 1v12l10-6z" />
+        </svg>
+        {demo.label}
+        <span aria-hidden="true">↗</span>
+      </span>
+    )}
+  </Media>
   <figcaption>{caption}</figcaption>
 </figure>
