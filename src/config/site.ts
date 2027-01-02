@@ -48,6 +48,11 @@ export const HERO_DEMO_URLS = {
   en: 'https://youtube.com/shorts/Tu28O1Y8q_4',
 } as const satisfies Record<Locale, string>;
 
+export const DEVELOPER_RECAP_URLS = {
+  ja: 'https://www.youtube.com/watch?v=CUc2tDwnm90',
+  en: 'https://www.youtube.com/watch?v=Z0hPSj6Bpnw',
+} as const satisfies Record<Locale, string>;
+
 export const SOCIAL_LINKS = {
   instagram: 'https://www.instagram.com/calendartodo.app/?hl=ja',
   youtube: 'https://www.youtube.com/@Yugook_Dev_Log',

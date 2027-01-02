@@ -105,7 +105,13 @@ export const enHome = {
     eyebrow: 'Developer',
     title: 'About the developer',
     profile:
-      'I develop Calendar ToDo and build tools that turn calendar events into a record of action and reflection.',
+      'I started building Calendar ToDo because I wanted to check off events in the calendar I already used.',
+    recap: {
+      description: 'In 2026, I built 47 versions of Calendar ToDo in 331 days. Here’s how the app changed.',
+      imageAlt: 'Calendar ToDo’s to-do list and heatmap on either side of “331 Days, One App”',
+      label: 'Watch on YouTube · 1:41',
+      ariaLabel: 'Watch on YouTube · 1:41 — Calendar ToDo’s 2026 recap (opens in a new tab)',
+    },
   },
   closing: {
     title: 'Keep plans and results on the same calendar.',
