@@ -52,6 +52,47 @@ for (const locale of ['ja', 'en'] as const) {
     }
   });
 
+  test(`${locale}: the hero image opens the localized 13-second YouTube demo`, async ({ page, context }) => {
+    const demoURL = isJapanese
+      ? 'https://youtube.com/shorts/6v2vienHFAI'
+      : 'https://youtube.com/shorts/Tu28O1Y8q_4';
+    // Intercept the new tab's first request without contacting YouTube.
+    await context.route(demoURL, route => route.fulfill({ contentType: 'text/html', body: 'Demo' }));
+    await page.goto(home);
+
+    const hero = page.locator('#overview');
+    const link = hero.getByRole('link', { name: /YouTube/ });
+    await expect(link).toHaveAttribute('href', demoURL);
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(link).toHaveAccessibleName(isJapanese ? /13秒.*新しいタブ/ : /13s.*new tab/);
+    await expect(link.getByText(isJapanese ? 'YouTubeで見る・13秒' : 'Watch on YouTube · 13s')).toBeVisible();
+    await expect(hero.locator('iframe')).toHaveCount(0);
+
+    const opened = page.waitForEvent('popup');
+    await link.getByRole('img').click();
+    const demo = await opened;
+    await expect(demo).toHaveURL(demoURL);
+    await demo.close();
+  });
+
+  test(`${locale}: the demo fits a narrow screen with enlarged text`, async ({ page }) => {
+    const width = 320;
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto(home);
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+
+    const visual = page.locator('#overview .hero-visual');
+    const badge = visual.locator('.hero-demo');
+    const caption = visual.locator('figcaption');
+    await expect(badge).toBeVisible();
+    await expect(caption).toBeVisible();
+    expect(await visual.evaluate(el => el.getBoundingClientRect().right)).toBeLessThanOrEqual(width);
+    const labelBottom = await badge.evaluate(el => el.getBoundingClientRect().bottom);
+    const captionTop = await caption.evaluate(el => el.getBoundingClientRect().top);
+    expect(labelBottom).toBeLessThan(captionTop);
+  });
+
   test(`${locale}: product images load when scrolled into view`, async ({ page }) => {
     await page.goto(home);
     const images = page.getByRole('main').getByRole('img');

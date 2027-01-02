@@ -53,6 +53,10 @@ export interface HomeContent {
     supportedCalendars: readonly string[];
     imageAlt: string;
     imageCaption: string;
+    demo: {
+      label: string;
+      ariaLabel: string;
+    };
   };
   features: {
     eyebrow: string;

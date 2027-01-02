@@ -1,6 +1,6 @@
 ---
 import { screenshots } from '../config/screenshots';
-import { APP_STORE_ID, APP_STORE_URLS } from '../config/site';
+import { APP_STORE_ID, APP_STORE_URLS, HERO_DEMO_URLS } from '../config/site';
 import type { HomeContent, Locale } from '../i18n/types';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ProductScreenshot from './ProductScreenshot.astro';
@@ -67,6 +67,7 @@ const images = screenshots[locale];
             alt={content.hero.imageAlt}
             caption={content.hero.imageCaption}
             variant="hero"
+            demo={{ href: HERO_DEMO_URLS[locale], ...content.hero.demo }}
             priority
           />
         </div>

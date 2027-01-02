@@ -46,6 +46,10 @@ export const jaHome = {
     imageAlt:
       '月間カレンダー上で、選択した日の予定ごとに完了や進捗を記録しているCalendar ToDoの画面',
     imageCaption: 'いつものカレンダーに、実行の記録を重ねます。',
+    demo: {
+      label: 'YouTubeで見る・13秒',
+      ariaLabel: '予定に完了を記録する方法をYouTubeで見る・13秒（新しいタブで開く）',
+    },
   },
   features: {
     eyebrow: 'Features',

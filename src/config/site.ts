@@ -43,6 +43,11 @@ export const APP_STORE_URLS = {
   en: `https://apps.apple.com/us/app/calendar-todo/id${APP_STORE_ID}`,
 } as const satisfies Record<Locale, string>;
 
+export const HERO_DEMO_URLS = {
+  ja: 'https://youtube.com/shorts/6v2vienHFAI',
+  en: 'https://youtube.com/shorts/Tu28O1Y8q_4',
+} as const satisfies Record<Locale, string>;
+
 export const SOCIAL_LINKS = {
   instagram: 'https://www.instagram.com/calendartodo.app/?hl=ja',
   youtube: 'https://www.youtube.com/@Yugook_Dev_Log',

@@ -46,6 +46,10 @@ export const enHome = {
     imageAlt:
       'Calendar ToDo showing a month calendar with completion and progress recorded for the selected day',
     imageCaption: 'Add a record of action to the calendar you already use.',
+    demo: {
+      label: 'Watch on YouTube · 13s',
+      ariaLabel: 'Watch on YouTube · 13s — Mark an event as done (opens in a new tab)',
+    },
   },
   features: {
     eyebrow: 'Features',
